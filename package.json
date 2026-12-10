@@ -1,6 +1,6 @@
 {
   "name": "dsh-folder-grant",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "description": "Approval-gated extra writable directories for a DeepSeek Harness working directory, remembered across sessions. Widens the sandbox allow-list through the harness's own per-session grant API instead of replacing a provider.",
   "repository": {
     "type": "git",
@@ -33,10 +33,10 @@
   ],
   "engines": {
     "node": ">=20",
-    "dsh": ">=0.2.1-rc.1 <0.3.0-0"
+    "dsh": ">=0.2.2-rc.2 <0.3.0-0"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-tools": ">=0.2.1-rc.1 <0.3.0-0"
+    "@deepseek-ai/dsh-tools": ">=0.2.2-rc.2 <0.3.0-0"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/dsh-tools": {

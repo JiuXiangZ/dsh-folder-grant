@@ -1,7 +1,22 @@
 # Changelog
 
-Every published version, what changed, and why. Formats: `0.6.2` current;
+Every published version, what changed, and why. Formats: `0.6.3` current;
 `0.3.0` never shipped and has no entry — its planned work landed in `0.4.0`.
+
+## 0.6.3 — 2026-12-10
+
+Version gate cut down to the range the code actually needs.
+
+- `engines.dsh` and the `@deepseek-ai/dsh-tools` peer now declare
+  `>=0.2.2-rc.2 <0.3.0-0`. The old `>=0.2.1-rc.1` floor was a guess that was
+  never checked, and it was wrong: those hosts would install the plugin and
+  every grant would fail.
+- The floor was measured by unpacking all 51 published
+  `@deepseek-ai/dsh-sandbox-policy` tarballs and searching them for
+  `registerWritableRoot`. It first appears in `0.2.2-rc.2`; every release from
+  `0.0.1-rc.1` up to `0.2.2-rc.1` lacks it.
+- Both READMEs drop the promise to correct the range later, and 0.2.1
+  compatibility leaves the untested list, because it is now a measured no.
 
 ## 0.6.2 — 2026-12-10
 

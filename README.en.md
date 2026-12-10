@@ -61,7 +61,7 @@ dsh plugin --profile desktop add "file:<download-dir>/dsh-folder-grant-<version>
 
 Or pack it yourself (`pnpm pack`) and install the same way.
 
-`package.json` declares `engines.dsh`, so a host outside that range refuses the install. The current range is `>=0.2.1-rc.1 <0.3.0-0`; it will be corrected once the supported versions have actually been tested.
+`package.json` declares `engines.dsh`, so a host outside that range refuses the install. The range is `>=0.2.2-rc.2 <0.3.0-0`, and the floor is measured rather than assumed: `@deepseek-ai/dsh-sandbox-policy` only gains `registerWritableRoot` in `0.2.2-rc.2`, so on anything older the plugin would install and do nothing. `0.2.2-rc.5` is the version it was actually run on.
 
 ## Use
 
@@ -169,7 +169,7 @@ This plugin was written through step-by-step human–AI collaboration.
 
 Documentation was drafted by the AI and corrected by the human. Tests were written and run by the AI.
 
-Every claim here comes from something actually run: the unit tests, real grants and revocations on Windows desktop, and failure cases built on purpose. Anything not tested is called out — the 0.2.1 compatibility, for instance, or how the delivery card renders for an extra folder.
+Every claim here comes from something actually run: the unit tests, real grants and revocations on Windows desktop, and failure cases built on purpose. Anything not tested is called out — how the delivery card renders for an extra folder, for instance.
 
 The code is released after human review. If something breaks in use, open an issue.
 
