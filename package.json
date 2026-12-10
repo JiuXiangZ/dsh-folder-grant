@@ -1,8 +1,7 @@
 {
   "name": "dsh-lightweight-roots",
-  "version": "0.4.0",
-  "private": true,
-  "description": "Approval-gated extra writable directories for one DSH session, persisted across resumes. Widens the sandbox allow-list through the harness's own per-session grant API instead of replacing a provider.",
+  "version": "0.5.0",
+  "description": "Approval-gated extra writable directories for a DeepSeek Harness working directory, remembered across sessions. Widens the sandbox allow-list through the harness's own per-session grant API instead of replacing a provider.",
   "type": "module",
   "main": "index.js",
   "icon": "./icon.svg",
@@ -20,7 +19,8 @@
     "docs",
     "icon.svg",
     "README.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "LICENSE"
   ],
   "engines": {
     "node": ">=20",
@@ -34,13 +34,23 @@
       "optional": true
     }
   },
+  "scripts": {
+    "test": "node --test",
+    "release": "node scripts/release.mjs"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh-plugin",
+    "cordis",
+    "sandbox",
+    "workspace",
+    "filesystem",
+    "permissions"
+  ],
+  "license": "MIT",
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
     }
-  },
-  "scripts": {
-    "test": "node --test",
-    "release": "node scripts/release.mjs"
   }
 }

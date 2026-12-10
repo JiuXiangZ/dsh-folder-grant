@@ -14,7 +14,7 @@ import path from 'node:path'
 /** Maximum directories one session may hold grants for. */
 export const MAX_ROOTS_PER_SESSION = 16
 
-const STORE_VERSION = 1
+const STORE_VERSION = 2
 
 /**
  * The host data directory as this process can name it, for the store path.
@@ -74,11 +74,32 @@ export function defaultStorePath() {
 
 /** An empty store. */
 function emptyStore() {
-  return { version: STORE_VERSION, sessions: {} }
+  return { version: STORE_VERSION, scopes: {} }
+}
+
+/**
+ * The index key a session's grants live under.
+ * In workspace mode every session of one working directory — including a
+ * subagent that inherited that directory — resolves to the same key, so a grant
+ * made once is restored for all of them.
+ * @param session - the live session.
+ * @param perWorkspace - whether grants are remembered per working directory.
+ * @returns the store key.
+ */
+export function scopeKey(session, perWorkspace) {
+  if (!perWorkspace) return `session:${session.id}`
+  const cwd = session?.header?.cwd
+  if (typeof cwd !== 'string' || cwd === '') return `session:${session.id}`
+  let root = cwd
+  try { root = fs.realpathSync.native(cwd) } catch { /* keep the recorded spelling */ }
+  if (process.platform === 'win32') root = root.toLowerCase()
+  return `workspace:${root}`
 }
 
 /**
  * Read the index; a missing, unreadable, or malformed file reads as empty.
+ * A version 1 file (session-keyed) is discarded rather than migrated: its
+ * grants named sessions that no longer own a scope here.
  * @param storePath - absolute path of the index.
  * @returns the parsed store.
  */
@@ -87,16 +108,17 @@ export function loadStore(storePath) {
   try { text = fs.readFileSync(storePath, 'utf8') } catch { return emptyStore() }
   let parsed
   try { parsed = JSON.parse(text) } catch { return emptyStore() }
-  if (parsed === null || typeof parsed !== 'object' || typeof parsed.sessions !== 'object' || parsed.sessions === null) {
+  if (parsed === null || typeof parsed !== 'object' || parsed.version !== STORE_VERSION) {
     return emptyStore()
   }
-  const sessions = {}
-  for (const [id, entry] of Object.entries(parsed.sessions)) {
+  if (typeof parsed.scopes !== 'object' || parsed.scopes === null) return emptyStore()
+  const scopes = {}
+  for (const [key, entry] of Object.entries(parsed.scopes)) {
     if (entry === null || typeof entry !== 'object' || !Array.isArray(entry.roots)) continue
     const roots = entry.roots.filter(r => typeof r === 'string' && r !== '')
-    if (roots.length > 0) sessions[id] = { roots, updatedAt: typeof entry.updatedAt === 'string' ? entry.updatedAt : '' }
+    if (roots.length > 0) scopes[key] = { roots, updatedAt: typeof entry.updatedAt === 'string' ? entry.updatedAt : '' }
   }
-  return { version: STORE_VERSION, sessions }
+  return { version: STORE_VERSION, scopes }
 }
 
 /**
@@ -137,6 +159,7 @@ export function createManager(ctx, errors, options = {}) {
   const { ToolArgsError, ToolContextUnavailableError } = errors
   const storePath = options.storePath ?? defaultStorePath()
   const hostHomes = normalizeHomes(options.hostHomes)
+  const perWorkspace = options.perWorkspace ?? true
   /** sessionId -> path -> { dispose, session } */
   const grants = new Map()
 
@@ -210,15 +233,16 @@ export function createManager(ctx, errors, options = {}) {
   function hydrate(session) {
     pruneSession(session.id, session)
 
+    const key = scopeKey(session, perWorkspace)
     const store = loadStore(storePath)
-    const entry = store.sessions[session.id]
+    const entry = store.scopes[key]
     if (entry === undefined) return []
 
     // Rewrite the record to drop paths that vanished while the host was down.
     const surviving = entry.roots.filter(stillValid)
     if (surviving.length !== entry.roots.length) {
-      if (surviving.length === 0) delete store.sessions[session.id]
-      else store.sessions[session.id] = { roots: surviving, updatedAt: new Date().toISOString() }
+      if (surviving.length === 0) delete store.scopes[key]
+      else store.scopes[key] = { roots: surviving, updatedAt: new Date().toISOString() }
       saveStore(storePath, store)
     }
 
@@ -276,7 +300,7 @@ export function createManager(ctx, errors, options = {}) {
       'Grant the current session write access to one additional directory outside its workspace. '
       + 'Requires explicit human approval. Affects only this session and only its file tools '
       + '(read, write, edit, glob, grep); sandboxed shell commands keep their original boundary. '
-      + 'The grant is remembered for this session and restored when the session is resumed. '
+      + 'The grant is remembered and restored for later sessions in the same working directory. '
       + 'Nothing is granted when the human rejects the request.',
     parameters: {
       path: {
@@ -368,9 +392,10 @@ export function createManager(ctx, errors, options = {}) {
       remember(session, real, dispose)
 
       const store = loadStore(storePath)
-      const entry = store.sessions[session.id] ?? { roots: [], updatedAt: '' }
+      const key = scopeKey(session, perWorkspace)
+      const entry = store.scopes[key] ?? { roots: [], updatedAt: '' }
       if (!entry.roots.includes(real)) entry.roots.push(real)
-      store.sessions[session.id] = { roots: entry.roots, updatedAt: new Date().toISOString() }
+      store.scopes[key] = { roots: entry.roots, updatedAt: new Date().toISOString() }
       saveStore(storePath, store)
 
       return {
@@ -378,8 +403,11 @@ export function createManager(ctx, errors, options = {}) {
         granted: policyRoots(session),
         revoked,
         note: 'Grant is runtime-only for this session and its sandboxed file tools; '
-          + 'on Windows sandboxed shell commands do not inherit it. It is restored automatically '
-          + 'when this session is resumed. If the directory disappears, the grant is revoked before the next step.',
+          + 'on Windows sandboxed shell commands do not inherit it. '
+          + (perWorkspace
+            ? 'It is restored automatically for later sessions in this working directory.'
+            : 'It is restored automatically when this session is resumed.')
+          + ' If the directory disappears, the grant is revoked before the next step.',
       }
     },
   }
@@ -387,8 +415,8 @@ export function createManager(ctx, errors, options = {}) {
   const revokeTool = {
     name: 'revoke_write_dir',
     description:
-      'Withdraw one directory previously granted by grant_write_dir in this session, or every such grant. '
-      + 'The withdrawal is also removed from the session\'s remembered grants, so it stays revoked across resumes. '
+      'Withdraw one directory previously granted by grant_write_dir in this working scope, or every such grant. '
+      + 'The withdrawal is also removed from the remembered grants, so it stays revoked for later sessions. '
       + 'Use this when a directory is no longer needed, or when writes fail because a granted directory disappeared.',
     parameters: {
       path: {
@@ -448,11 +476,12 @@ export function createManager(ctx, errors, options = {}) {
       }
 
       const store = loadStore(storePath)
-      const entry = store.sessions[session.id]
+      const key = scopeKey(session, perWorkspace)
+      const entry = store.scopes[key]
       if (entry !== undefined) {
         const remaining = entry.roots.filter(p => !revoked.includes(p))
-        if (remaining.length === 0) delete store.sessions[session.id]
-        else store.sessions[session.id] = { roots: remaining, updatedAt: new Date().toISOString() }
+        if (remaining.length === 0) delete store.scopes[key]
+        else store.scopes[key] = { roots: remaining, updatedAt: new Date().toISOString() }
         saveStore(storePath, store)
       }
 

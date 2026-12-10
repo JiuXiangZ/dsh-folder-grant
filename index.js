@@ -54,12 +54,16 @@ function hostHomeCandidates() {
 /**
  * Register the write-scope tools and the resume hook for this composition.
  * @param ctx - context providing tool registry, sandbox policy, and approval seam.
+ * @param config - plugin row config; `perWorkspace: false` remembers grants per session instead.
  */
-export function apply(ctx) {
+export function apply(ctx, config = {}) {
   const manager = createManager(
     ctx,
     { ToolArgsError, ToolContextUnavailableError },
-    { hostHomes: hostHomeCandidates() },
+    {
+      hostHomes: hostHomeCandidates(),
+      perWorkspace: config?.perWorkspace !== false,
+    },
   )
 
   ctx.effect(() => {

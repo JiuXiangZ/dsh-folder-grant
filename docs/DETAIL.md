@@ -28,9 +28,14 @@ index so it stays revoked.
 
 ## Persistence
 
-Grants are written to `$DSH_HOME/storages/lightweight_roots.json`, keyed by
-session id, and re-registered before each model step of that session. Resuming a
-session or restarting the host therefore restores the scope.
+Grants are written to `$DSH_HOME/storages/lightweight_roots.json`, keyed by the
+session's working directory, and re-registered before each model step. A later
+conversation in that directory — and a subagent started from it — therefore gets
+the scope back without another approval, and restarting the host restores it
+from disk.
+
+Set `perWorkspace: false` on the plugin row to key grants by session id
+instead; the grant then applies to that one conversation only.
 
 A grant whose directory disappeared is dropped instead of being restored: the
 sandbox builds its allow-list by stat-ing every extra root and throwing on the
@@ -42,8 +47,8 @@ whole session.
 - **Windows**: the grant covers the sandboxed file tools (`write`, `edit`).
   Sandboxed shell commands (`pwsh`) keep their original boundary, because
   Windows process confinement ignores extra roots.
-- **Scope**: only the session that asked. Other sessions and the user's own
-  shell are unaffected.
+- **Scope**: only sessions sharing that working directory. A conversation in
+  another directory and the user's own shell are unaffected.
 - **Not covered**: file-reference completion (`@`), the Files sidebar tree, the
   changed-files card, LSP, and skill discovery all stay anchored to the session
   working directory. This plugin widens write permission only.
