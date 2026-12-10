@@ -1,7 +1,17 @@
 # Changelog
 
-Every published version, what changed, and why. Formats: `0.6.1` current;
+Every published version, what changed, and why. Formats: `0.6.2` current;
 `0.3.0` never shipped and has no entry — its planned work landed in `0.4.0`.
+
+## 0.6.2 — 2026-12-10
+
+Packaging metadata and install instructions; no code change.
+
+- `package.json` gains `repository`, `homepage`, and `bugs`, so the npm and
+  GitHub pages link to each other.
+- Both READMEs now point at the Releases page instead of a placeholder path, and
+  use a `<version>` placeholder so the section does not need editing on every
+  release.
 
 ## 0.6.1 — 2026-12-10
 

@@ -52,13 +52,16 @@ The plugin is meant to join other compositions, so its constraints matter more t
 
 ## Install
 
+Download the latest `dsh-folder-grant-<version>.tgz` from
+[Releases](https://github.com/JiuXiangZ/dsh-folder-grant/releases), then:
+
 ```powershell
-dsh plugin --profile desktop add "file:E:/path/to/dsh-folder-grant-0.6.1.tgz"
+dsh plugin --profile desktop add "file:<download-dir>/dsh-folder-grant-<version>.tgz"
 ```
 
-Or through the plugin manager with a `file:` spec. `package.json` declares `engines.dsh`, so a host outside that range refuses the install.
+Or pack it yourself (`pnpm pack`) and install the same way.
 
-The current range is `>=0.2.1-rc.1 <0.3.0-0`. It will be corrected once the supported versions have actually been tested.
+`package.json` declares `engines.dsh`, so a host outside that range refuses the install. The current range is `>=0.2.1-rc.1 <0.3.0-0`; it will be corrected once the supported versions have actually been tested.
 
 ## Use
 

@@ -47,12 +47,15 @@ const after = ctx.sandboxPolicy.resolve({ session: agent.session }) // 回读确
 
 ## 安装
 
+从 [Releases](https://github.com/JiuXiangZ/dsh-folder-grant/releases) 下载最新的 `dsh-folder-grant-<版本>.tgz`，然后：
+
 ```powershell
-dsh plugin --profile desktop add "file:E:/path/to/dsh-folder-grant-0.6.1.tgz"
+dsh plugin --profile desktop add "file:<下载目录>/dsh-folder-grant-<版本>.tgz"
 ```
 
-也可以在插件管理器里用 `file:` 路径装。`package.json` 里写了 `engines.dsh`，版本不匹配的宿主会拒绝安装。
-现有限制是 >=0.2.1-rc.1 <0.3.0-0；待完成版本实测后会更正声明。
+也可以从源码自己打包（`pnpm pack`），再用同样的方式安装。
+
+`package.json` 里写了 `engines.dsh`，版本不匹配的宿主会拒绝安装。现有限制是 `>=0.2.1-rc.1 <0.3.0-0`；待完成版本实测后会更正声明。
 
 ## 使用
 
