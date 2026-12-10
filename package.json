@@ -1,0 +1,21 @@
+{
+  "name": "dsh-lightweight-roots",
+  "version": "0.1.0",
+  "private": true,
+  "description": "One approval-gated tool that widens the current session's writable roots by one directory, using the harness's own per-session grant API.",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}
