@@ -48,7 +48,7 @@ const after = ctx.sandboxPolicy.resolve({ session: agent.session }) // 回读确
 ## 安装
 
 ```powershell
-dsh plugin --profile desktop add "file:E:/path/to/dsh-folder-grant-0.6.0.tgz"
+dsh plugin --profile desktop add "file:E:/path/to/dsh-folder-grant-0.6.1.tgz"
 ```
 
 也可以在插件管理器里用 `file:` 路径装。`package.json` 里写了 `engines.dsh`，版本不匹配的宿主会拒绝安装。

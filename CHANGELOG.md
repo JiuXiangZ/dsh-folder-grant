@@ -1,7 +1,16 @@
 # Changelog
 
-Every published version, what changed, and why. Formats: `0.6.0` current;
+Every published version, what changed, and why. Formats: `0.6.1` current;
 `0.3.0` never shipped and has no entry — its planned work landed in `0.4.0`.
+
+## 0.6.1 — 2026-12-10
+
+Documentation correction; no code change.
+
+- The 0.6.0 entry said 21 tests. There are 22.
+- That entry also described the README as opening with a Chinese summary followed
+  by the contract. After the rewrite it opens with the positioning, and the
+  contract sits under 「插件约束」 / "Constraints". The entry now says that.
 
 ## 0.6.0 — 2026-12-10
 
@@ -20,11 +29,11 @@ Robustness and wording, no behavior change for a supported host.
 - **Configurable cap.** `maxRoots` on the plugin row overrides the default of 16
   per working scope. Values that are not positive safe integers fall back to 16.
   The count includes roots configured elsewhere on the host.
-- **README opens with the contract.** A Chinese summary comes first, then the
-  composition contract: no client half, no runtime dependencies, four touch
-  points, additive only, nothing left in the profile, fails fast. Those are the
-  properties this plugin is built for, so they belong above the feature list.
-- Tests: 21 cases, adding the capability probe and the bilingual reason.
+- **Bilingual README.** `README.md` is Chinese and `README.en.md` mirrors it.
+  Both open with the positioning and state the composition contract before the
+  feature list.
+- Tests: 22 cases, adding the capability probe, the bilingual reason, and the
+  configurable cap.
 
 ## 0.5.1 — 2026-12-10
 

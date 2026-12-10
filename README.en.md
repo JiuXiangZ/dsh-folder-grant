@@ -53,7 +53,7 @@ The plugin is meant to join other compositions, so its constraints matter more t
 ## Install
 
 ```powershell
-dsh plugin --profile desktop add "file:E:/path/to/dsh-folder-grant-0.6.0.tgz"
+dsh plugin --profile desktop add "file:E:/path/to/dsh-folder-grant-0.6.1.tgz"
 ```
 
 Or through the plugin manager with a `file:` spec. `package.json` declares `engines.dsh`, so a host outside that range refuses the install.
