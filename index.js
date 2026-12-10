@@ -11,7 +11,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { defineTool, ToolArgsError, ToolContextUnavailableError } from '@deepseek-ai/dsh-tools'
-import { createManager } from './tools.js'
+import { capabilityProblem, createManager } from './tools.js'
 
 /** Cordis plugin name. */
 export const name = 'folder-grant'
@@ -57,12 +57,25 @@ function hostHomeCandidates() {
  * @param config - plugin row config; `perWorkspace: false` remembers grants per session instead.
  */
 export function apply(ctx, config = {}) {
+  // A matching version can still lack a method. Registering the tools anyway
+  // would leave a plugin that looks installed and changes nothing.
+  const problem = capabilityProblem(ctx)
+  if (problem !== null) {
+    try {
+      ctx.logger?.warn?.(`folder-grant: not activated — ${problem}`)
+    } catch {
+      // Logging must never take the host down.
+    }
+    return
+  }
+
   const manager = createManager(
     ctx,
     { ToolArgsError, ToolContextUnavailableError },
     {
       hostHomes: hostHomeCandidates(),
       perWorkspace: config?.perWorkspace !== false,
+      maxRoots: config?.maxRoots,
     },
   )
 

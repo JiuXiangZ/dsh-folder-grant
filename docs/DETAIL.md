@@ -54,4 +54,5 @@ whole session.
   working directory. This plugin widens write permission only.
 - **Forbidden targets**: the DSH data directory (`$DSH_HOME`) is never
   grantable, and the session workspace itself is refused as redundant.
-- **Per-session cap**: 16 directories.
+- **Cap**: 16 directories per working scope by default. `maxRoots` on the plugin
+  row changes it; the count includes roots configured elsewhere on the host.

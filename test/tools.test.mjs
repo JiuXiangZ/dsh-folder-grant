@@ -6,6 +6,7 @@ import test from 'node:test'
 
 import {
   MAX_ROOTS_PER_SESSION,
+  capabilityProblem,
   createManager,
   isHostDataPath,
   loadStore,
@@ -89,6 +90,34 @@ test('grant writes the path into the policy and the index', async () => {
   assert.equal(result.outcome, 'allowed-once')
   assert.deepEqual(result.granted, [target])
   assert.deepEqual(loadStore(sb.storePath).scopes[keyOf(sb, s)].roots, [target])
+})
+
+test('the approval request carries a bilingual display reason', async () => {
+  const sb = sandbox()
+  const m = createManager(sb.ctx, errors, { storePath: sb.storePath })
+  const target = mkdir(sb, 'vault')
+
+  await m.definitions[0].execute({ path: target }, exec(session(sb)))
+
+  const request = sb.ctx.approval.requests[0]
+  assert.equal(typeof request.displayReason.en, 'string')
+  assert.match(request.displayReason.zh, /允许本会话写入该目录/)
+  assert.ok(request.displayReason.zh.includes(target), 'the zh reason names the directory')
+  assert.ok(request.displayReason.en.includes(target), 'the en reason names the directory')
+})
+
+test('capabilityProblem names the missing host method', () => {
+  const complete = {
+    sandboxPolicy: { registerWritableRoot() {}, resolve() {} },
+    approval: { request() {} },
+    tools: { register() {} },
+  }
+  assert.equal(capabilityProblem(complete), null)
+  assert.match(capabilityProblem({ ...complete, sandboxPolicy: { resolve() {} } }), /registerWritableRoot/)
+  assert.match(capabilityProblem({ ...complete, sandboxPolicy: { registerWritableRoot() {} } }), /resolve/)
+  assert.match(capabilityProblem({ ...complete, approval: {} }), /approval seam/)
+  assert.match(capabilityProblem({ ...complete, tools: {} }), /tool registry/)
+  assert.match(capabilityProblem(undefined), /registerWritableRoot/)
 })
 
 test('a rejected approval grants nothing and persists nothing', async () => {
@@ -270,6 +299,26 @@ test('the per-session limit is enforced', async () => {
     await m.definitions[0].execute({ path: mkdir(sb, `dir-${i}`) }, exec(s))
   }
   await assert.rejects(m.definitions[0].execute({ path: mkdir(sb, 'overflow') }, exec(s)), /limit is 16/)
+})
+
+test('the limit is configurable and falls back to the default when invalid', async () => {
+  const sb = sandbox()
+  const m = createManager(sb.ctx, errors, { storePath: sb.storePath, maxRoots: 2 })
+  const s = session(sb)
+
+  await m.definitions[0].execute({ path: mkdir(sb, 'a') }, exec(s))
+  await m.definitions[0].execute({ path: mkdir(sb, 'b') }, exec(s))
+  await assert.rejects(m.definitions[0].execute({ path: mkdir(sb, 'c') }, exec(s)), /limit is 2/)
+
+  assert.equal(m.maxRoots, 2)
+  assert.equal(createManager(sb.ctx, errors, { storePath: sb.storePath }).maxRoots, MAX_ROOTS_PER_SESSION)
+  for (const invalid of [0, -1, 1.5, '8', null, undefined]) {
+    assert.equal(
+      createManager(sb.ctx, errors, { storePath: sb.storePath, maxRoots: invalid }).maxRoots,
+      MAX_ROOTS_PER_SESSION,
+      `maxRoots=${String(invalid)} must fall back`,
+    )
+  }
 })
 
 test('a corrupt index reads as empty instead of throwing', () => {

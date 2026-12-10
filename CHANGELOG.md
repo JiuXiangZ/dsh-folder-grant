@@ -1,7 +1,30 @@
 # Changelog
 
-Every published version, what changed, and why. Formats: `0.5.1` current;
+Every published version, what changed, and why. Formats: `0.6.0` current;
 `0.3.0` never shipped and has no entry — its planned work landed in `0.4.0`.
+
+## 0.6.0 — 2026-12-10
+
+Robustness and wording, no behavior change for a supported host.
+
+- **Activation capability probe.** A host can match the version range and still
+  lack a method, in which case the tools would register and every grant would
+  fail at call time. `capabilityProblem()` now checks
+  `registerWritableRoot`, `resolve`, `approval.request`, and
+  `tools.register`; when one is missing, activation logs the reason and
+  registers nothing.
+- **Bilingual approval prompt.** The request now carries `displayReason`
+  (`en` and `zh`), which the approval UI resolves against the active
+  language, so the prompt follows the interface language instead of always
+  showing English.
+- **Configurable cap.** `maxRoots` on the plugin row overrides the default of 16
+  per working scope. Values that are not positive safe integers fall back to 16.
+  The count includes roots configured elsewhere on the host.
+- **README opens with the contract.** A Chinese summary comes first, then the
+  composition contract: no client half, no runtime dependencies, four touch
+  points, additive only, nothing left in the profile, fails fast. Those are the
+  properties this plugin is built for, so they belong above the feature list.
+- Tests: 21 cases, adding the capability probe and the bilingual reason.
 
 ## 0.5.1 — 2026-12-10
 

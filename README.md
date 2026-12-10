@@ -1,89 +1,94 @@
 # dsh-folder-grant
+[English](README.en.md) | 中文
 
-Approval-gated extra writable directories for a DeepSeek Harness working
-directory, remembered across sessions.
+一个极其轻量的写给 DeepSeek Harness 的小插件。
+DeepSeek Harness 原生只能选取单一文件夹作为工作区，而沙箱为什么不能包括多个平行的文件夹呢？
+实现方式是给 DeepSeek Harness 的一个主工作目录额外授权几个可写文件夹。在同一个工作区下附加一次后，之后当前工作区下开的会话、以及它派生的子 agent 都可以使用这些附属文件夹。
+由于希望保持功能单纯，跨版本泛用性和插件兼容性，我们的做法是往沙箱的写白名单里添加条目，不替换任何 provider，也不修改会话的工作目录。
+我们主要希望高度泛用和不冲突性，在有稳定 DeepSeek Harness 版本的时候再考虑 ui 入口，并一直提供对应的无 UI 版本，定位是功能足够单纯足够轻巧，可以轻易的纳入其他工具系统中（统一的 UI 出口），这才是我们的核心价值。
 
-A small plugin that widens a session's sandbox allow-list with directories
-outside its workspace. It uses the harness's own per-session grant API, so it
-does not replace `ctx.fs` or `ctx.sandbox`, does not fork any client UI, and
-does not change the session working directory.
+如果不介意版本限制并希望更多功能，可以考虑 dsh-plugin-multi-root-workspace 等已有相关工作。
+如果希望 UI 和轻量级，可以考虑 dsh-extra-folders 的工作。
 
-## How it works
-
-Every DSH write decision is derived from one policy per call:
+## 它是怎么起作用的
+DSH 每次判断「能不能写」都基于一份策略：
 
 ```ts
 { mode: 'workspace-write', workspaceRoot, additionalWritableRoots?, sessionId? }
 ```
 
-The plugin appends to `additionalWritableRoots` for the calling session, after
-asking the human:
+插件做的事就是在获得授权的情况下往 `additionalWritableRoots` 加一条：
 
 ```js
-const outcome = await ctx.approval.request({ agent, toolName, reason, signal })
+const outcome = await ctx.approval.request({
+  agent, toolName: 'grant_write_dir',
+  reason: `Allow this session to write under ${dir}`,
+  displayReason: { en, zh },   // 审批界面按当前语言挑一条
+  signal,
+})
 if (outcome !== 'allowed-once') return { granted: [] }
 
 ctx.sandboxPolicy.registerWritableRoot(agent.session, dir)
-const after = ctx.sandboxPolicy.resolve({ session: agent.session }) // read back
+const after = ctx.sandboxPolicy.resolve({ session: agent.session }) // 回读确认
 ```
 
-That is the whole mechanism. The grant is a `Map` entry in the host process;
-nothing is copied, mounted, or re-rooted. Because it is additive, it cannot
-collide with a plugin that replaces the sandbox providers.
+授权就是宿主进程里一个 Map 的条目。没有复制文件，也没有挂载或换根。
 
-## Install
+## 插件约束
+
+为了广泛参与其他的组合，约束比功能列表更重要。
+
+- **无客户端部分**：没有 `dsh.client`、没有 React、没有插槽、没有样式，也不需要构建。只要有工具注册表、沙箱策略和审批通道就能跑——桌面端、`dsh web`、headless、SDK 宿主都行。
+- **无运行时依赖**：`tools.js` 只用 `node:fs`、`node:os`、`node:path`，`index.js` 多一个 `@deepseek-ai/dsh-tools` 用来 `defineTool`。
+- **做加法**：调用 `ctx.sandboxPolicy.registerWritableRoot`，不替换 `ctx.fs` / `ctx.sandbox`，所以跟替换 provider 的插件不冲突。
+- **触点**：`ctx.tools.register`、`ctx.approval.request`、沙箱策略服务、一个 `agent/pre-step` 监听。
+- **profile 里不留存**：状态是 `$DSH_HOME/storages` 下的一个 JSON，按工作目录分键，原子写。删掉插件等于没装过。
+- **刹车**：宿主缺方法时，激活阶段写日志并直接返回，不会出现「装上了但没用」的状态。
+
+## 安装
 
 ```powershell
-dsh plugin --profile desktop add "file:E:/path/to/dsh-folder-grant-0.5.1.tgz"
+dsh plugin --profile desktop add "file:E:/path/to/dsh-folder-grant-0.6.0.tgz"
 ```
 
-Or through the plugin manager with a `file:` spec. `package.json` declares
-`engines.dsh`, so an unsupported host refuses the install instead of loading
-half the plugin.
+也可以在插件管理器里用 `file:` 路径装。`package.json` 里写了 `engines.dsh`，版本不匹配的宿主会拒绝安装。
+现有限制是 >=0.2.1-rc.1 <0.3.0-0；待完成版本实测后会更正声明。
 
-## Use
+## 使用
 
-Ask in a session:
+会话中说一句：
+> 把 D:\Obsidian\Vault 加到这个会话能写的地方
 
-> add D:\Obsidian\Vault to this session's writable folders
+调用 `grant_write_dir`，点一次同意，这个工作目录下的文件工具就能写进去。每个工作目录默认最多 16 个，可用 `maxRoots` 调整。
 
-The agent calls `grant_write_dir`, you approve once, and the session's file
-tools can write there. Up to 16 directories per working directory.
+撤销：
 
-To withdraw:
+> 把那个目录的写权限去掉
 
-> drop write access to that folder
+`revoke_write_dir` 不带参数会清掉这个工作目录的全部授权。
 
-`revoke_write_dir` with no path clears every grant of the working directory.
+## 覆盖到哪，没覆盖到哪
 
-## What it covers
+能力边界表。只有前两行来自可写白名单，下面那些都锚在会话的工作目录上。
 
-This is where the plugin deliberately stops. Only the first two rows come from
-being on the writable list; everything below them is anchored to the session's
-working directory by other DSH subsystems.
-
-| Capability | In an extra directory | Why |
+| 能力 | 附加目录里 | 原因 |
 |---|---|---|
-| `write` / `edit` | yes, after approval | the grant widens the write policy |
-| `read` | yes, always | reads are not restricted by the file sandbox |
-| `glob` / `grep` | yes, with an absolute path | the search tools accept any absolute root |
-| `AGENTS.md` discovery | no | instruction files are found from the working directory upward |
-| Skill discovery | no | only four fixed roots are scanned |
-| `@` file completion | no | the candidate index is built per agent around the working directory |
-| Files sidebar tree | no | the tree scope is derived from the session identity on the wire |
-| Changed-files card / diff | no | per-turn git snapshots are taken at the working directory |
-| LSP | no | language servers are mounted per workspace (and are not installed by default) |
-| Sandboxed shell writes (Windows) | no | process confinement ignores extra roots |
+| `write` / `edit` | 可以（审批后） | 授权扩大了写策略 |
+| `read` | 一直可以 | 读不受文件沙箱限制 |
+| `glob` / `grep` | 可以，但要传绝对路径 | 搜索工具接受任意绝对根 |
+| `AGENTS.md` 发现 | 不行 | 从工作目录往上找 |
+| skills 发现 | 不行 | 只扫固定的四个位置 |
+| `@` 文件补全 | 不行 | 候选索引按 agent 的工作目录建 |
+| Files 侧栏文件树 | 不行 | 树的作用域从线上的会话身份推导 |
+| 改动卡片 / diff | 不行 | 每轮的 git 快照取在工作目录 |
+| LSP | 不行 | 语言服务器按 workspace 挂（而且默认没装） |
+| shell 写入（Windows） | 不行 | 进程沙箱忽略额外根 |
 
-The lower half would require the consumers of a workspace root to learn about
-extra roots. The `multi-root` family of plugins does that by replacing the
-sandbox providers and forking the Files tree. This plugin stays additive
-instead, which is why it is a few hundred lines rather than several megabytes.
+下半部分要实现，就得让所有读「工作区根」的组件都认识额外根。multi-root 那一类插件是必须替换沙箱 provider 加 fork 文件树来做的，代价是体积和长期维护。这个插件选了加性路线，整份代码更精简。
 
-## Persistence and scope
+## 持久化与作用域
 
-Grants are written to `$DSH_HOME/storages/folder_grant.json`, keyed by the
-session's working directory:
+授权写在 `$DSH_HOME/storages/folder_grant.json`，按工作目录分键：
 
 ```json
 {
@@ -94,15 +99,13 @@ session's working directory:
 }
 ```
 
-Before every model step the plugin re-registers the scope. As a result:
+每次模型步进之前会重新注册一遍。结果是：
 
-- a new conversation in the same directory gets the grants without another
-  approval;
-- a subagent inherits them, because it starts in its parent's directory;
-- restarting the host restores them from disk.
+- 同一目录下新开的会话不用再审批
+- 子 agent 自动继承，它从父会话的工作目录起步
+- 重启宿主后从磁盘恢复
 
-Set `perWorkspace: false` on the plugin row to bind grants to a single session
-id instead:
+如果只想绑到单个会话，在那行配置里写：
 
 ```yaml
 - id: folder-grant
@@ -110,58 +113,56 @@ id instead:
     perWorkspace: false
 ```
 
-A grant whose directory disappeared is dropped instead of restored. The sandbox
-builds its allow-list by stat-ing every extra root and throwing on the first
-unreadable one, so a stale entry would break `write` and `edit` for the whole
-session.
+授权过的目录如果被删了，会自动从列表里摘掉。原因是沙箱构建白名单时会对每个额外根做 stat，遇到读不到的会直接抛错，一条死记录会让整个会话的 `write` 和 `edit` 都失败。
 
-## Safety
+## 安全
 
-- `$DSH_HOME` (credentials, session logs, the profile) and everything below it is
-  never grantable. A path with a `.dsh` segment is refused as well.
-- The session workspace itself is refused as redundant.
-- Relative paths, missing paths, non-directories, and symlinks are rejected
-  before approval is requested.
-- Approval is fail-closed: `rejected`, `cancelled`, and `unavailable` all grant
-  nothing.
-- Cleanup and restoration never throw into the model step.
+- `$DSH_HOME`（凭证、会话日志、profile）整个目录树永远不给授权，路径里出现 `.dsh` 段也直接拒
+- 会话自己的工作目录会被拒，因为本来就是可写的
+- 相对路径、不存在的路径、不是目录的、符号链接，在弹审批之前就拒掉
+- 审批是 fail-closed：`rejected`、`cancelled`、`unavailable` 都按没授权处理
+- 清理和恢复过程中的异常不会抛到模型步进里
 
-## Design
+## 代码结构
 
 ```
-index.js    host wiring: ctx.tools / ctx.on / ctx.effect, host-home candidates
-tools.js    pure logic: path policy, grant registry, persisted index
-test/       node:test suite, no harness needed
+index.js    宿主接线：ctx.tools / ctx.on / ctx.effect，宿主目录候选
+tools.js    纯逻辑：路径策略、授权表、持久化索引
+test/       node:test 测试，不需要宿主
 ```
 
-`tools.js` imports only Node built-ins, so the suite runs outside the host:
+`tools.js` 只 import Node 内置模块，所以测试可以直接跑：
 
 ```powershell
 node test/tools.test.mjs
 ```
 
-`node --test` also works, except inside a confined shell that refuses the
-runner's subprocess pipes; running the file directly avoids that.
+`node --test` 也行，但在受限 shell 里跑不了——测试运行器要开子进程管道，会被拦。直接执行文件可以绕过。
 
-## Releasing
+## 发布
 
 ```powershell
 $env:DSH_PNPM='C:\...\pnpm\bin\pnpm.mjs'
 node scripts/release.mjs
 ```
 
-Packs into `../_releases/<version>/` and refuses to overwrite an existing
-version directory. Bump `version`, add a `CHANGELOG.md` section, then release.
+会打包到 `../_releases/<version>/`，已经存在的版本目录不会覆盖。流程是先改 `version`，在 `CHANGELOG.md` 加一节，再跑这个。
 
-## 中文概要
+## AI 协作声明
 
-一个给 DeepSeek Harness 用的小插件：给某个会话额外授权几个工作区外的可写目录。
+这个插件是人机逐步协作写出来的。
 
-- **怎么做的**：往沙箱策略的 `additionalWritableRoots` 里加一条，就这一步。不替换任何 provider，不改工作区，不改会话目录。
-- **怎么用**：在会话里说「把某个目录加进来」，审批一次即可；撤销说一句。
-- **记得住**：按工作区记，同一目录下的新会话、以及它派生的子 agent，都会自动继承；`.dsh` 目录永远不给。
-- **边界**：只管写权限和读。`@` 补全、文件树、改动卡片、AGENTS.md、skills、LSP 都还是绑在工作区上，不在这个插件的范围内。
+| 角色 | 做了什么 |
+|---|---|
+| 人 | 确定定位与边界、命名、功能取舍、逐版验收与发布；与 AI 逐步协作修改代码 |
+| AI（DeepSeek Harness 编码 agent，deepseek-flash） | 与人逐步协作完成代码；编写并执行测试；起草文档 |
 
-## License
+文档由 AI 起草，人修正。测试由 AI 完成。
 
-MIT. See [LICENSE](LICENSE).
+文档里的结论都来自实跑，包括单元测试、Windows 桌面端的真实授权与撤销，以及故意构造的失败用例。没经过实测的部分会明确标出，例如 0.2.1 的兼容性、附加目录下交付卡片的渲染。
+
+代码经人审阅后发布。使用中发现问题，请开 issue。
+
+## 许可
+
+MIT，见 [LICENSE](LICENSE)。

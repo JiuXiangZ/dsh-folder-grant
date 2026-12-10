@@ -149,6 +149,30 @@ export function stillValid(p) {
 }
 
 /**
+ * Check that the host actually carries the capabilities this plugin calls.
+ * A host can match the version range and still lack a method, in which case
+ * registering the tools would produce a plugin that looks installed and does
+ * nothing.
+ * @param ctx - the plugin context.
+ * @returns a human-readable reason when a capability is missing, otherwise null.
+ */
+export function capabilityProblem(ctx) {
+  if (typeof ctx?.sandboxPolicy?.registerWritableRoot !== 'function') {
+    return 'the sandbox policy does not expose registerWritableRoot, so writable roots cannot be widened'
+  }
+  if (typeof ctx.sandboxPolicy.resolve !== 'function') {
+    return 'the sandbox policy does not expose resolve, so a grant could not be read back'
+  }
+  if (typeof ctx?.approval?.request !== 'function') {
+    return 'the approval seam is missing, so no grant could be approved'
+  }
+  if (typeof ctx?.tools?.register !== 'function') {
+    return 'the tool registry is missing, so the grant tools cannot be registered'
+  }
+  return null
+}
+
+/**
  * Build the grant manager for one host context.
  * @param ctx - context providing sandboxPolicy and approval.
  * @param errors - the harness error constructors.
@@ -160,6 +184,9 @@ export function createManager(ctx, errors, options = {}) {
   const storePath = options.storePath ?? defaultStorePath()
   const hostHomes = normalizeHomes(options.hostHomes)
   const perWorkspace = options.perWorkspace ?? true
+  const maxRoots = Number.isSafeInteger(options.maxRoots) && options.maxRoots > 0
+    ? options.maxRoots
+    : MAX_ROOTS_PER_SESSION
   /** sessionId -> path -> { dispose, session } */
   const grants = new Map()
 
@@ -369,9 +396,9 @@ export function createManager(ctx, errors, options = {}) {
           note: `${real} is already granted for this session.`,
         }
       }
-      if (current.length >= MAX_ROOTS_PER_SESSION) {
+      if (current.length >= maxRoots) {
         throw new ToolArgsError([
-          `this session already holds ${current.length} grants, the limit is ${MAX_ROOTS_PER_SESSION}; revoke one first`,
+          `this session already holds ${current.length} grants, the limit is ${maxRoots}; revoke one first`,
         ])
       }
 
@@ -381,6 +408,14 @@ export function createManager(ctx, errors, options = {}) {
         reason: typeof args.reason === 'string' && args.reason !== ''
           ? args.reason
           : `Allow this session to write files under ${real}`,
+        displayReason: {
+          en: typeof args.reason === 'string' && args.reason !== ''
+            ? args.reason
+            : `Allow this session to write files under ${real}`,
+          zh: typeof args.reason === 'string' && args.reason !== ''
+            ? args.reason
+            : `允许本会话写入该目录：${real}`,
+        },
         signal: exec.signal,
       })
 
@@ -489,5 +524,5 @@ export function createManager(ctx, errors, options = {}) {
     },
   }
 
-  return { definitions: [grantTool, revokeTool], hydrate, pruneAll, storePath }
+  return { definitions: [grantTool, revokeTool], hydrate, pruneAll, storePath, maxRoots }
 }
