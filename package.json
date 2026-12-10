@@ -1,22 +1,46 @@
 {
   "name": "dsh-lightweight-roots",
-  "version": "0.2.0",
+  "version": "0.4.0",
   "private": true,
-  "description": "One approval-gated tool that widens the current session's writable roots by one directory, using the harness's own per-session grant API.",
+  "description": "Approval-gated extra writable directories for one DSH session, persisted across resumes. Widens the sandbox allow-list through the harness's own per-session grant API instead of replacing a provider.",
   "type": "module",
   "main": "index.js",
+  "icon": "./icon.svg",
   "exports": {
     ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
     "./package.json": "./package.json"
   },
   "files": [
     "index.js",
+    "tools.js",
     "cordis.patch.yml",
+    "locale",
+    "docs",
+    "icon.svg",
+    "README.md",
     "CHANGELOG.md"
   ],
+  "engines": {
+    "node": ">=20",
+    "dsh": ">=0.2.1-rc.1 <0.3.0-0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-tools": ">=0.2.1-rc.1 <0.3.0-0"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-tools": {
+      "optional": true
+    }
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
     }
+  },
+  "scripts": {
+    "test": "node --test",
+    "release": "node scripts/release.mjs"
   }
 }

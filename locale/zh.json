@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "轻量额外可写目录",
+    "description": "经审批给当前会话增加额外可写目录，恢复会话后自动重建，不替换任何 provider。",
+    "detail": "docs/DETAIL.md"
+  }
+}

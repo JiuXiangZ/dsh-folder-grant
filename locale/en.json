@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Lightweight write roots",
+    "description": "Grant one DSH session write access to extra directories, one approval each, remembered across resumes.",
+    "detail": "docs/DETAIL.md"
+  }
+}
