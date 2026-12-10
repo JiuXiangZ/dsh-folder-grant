@@ -1,5 +1,5 @@
 /**
- * dsh-lightweight-roots — host wiring.
+ * dsh-folder-grant — host wiring.
  *
  * Registers the two write-scope tools and restores a resumed session's
  * remembered grants before each model step. All decisions live in tools.js.
@@ -14,7 +14,7 @@ import { defineTool, ToolArgsError, ToolContextUnavailableError } from '@deepsee
 import { createManager } from './tools.js'
 
 /** Cordis plugin name. */
-export const name = 'lightweight-roots'
+export const name = 'folder-grant'
 
 /** Services used by the tools. */
 export const inject = ['tools', 'sandboxPolicy', 'approval']
@@ -24,7 +24,7 @@ export const inject = ['tools', 'sandboxPolicy', 'approval']
  *
  * The host process does not reliably carry DSH_HOME — the harness injects that
  * variable into shell children — so the installed package location decides it:
- * `<host home>/profiles/<profile>/node_modules/dsh-lightweight-roots`.
+ * `<host home>/profiles/<profile>/node_modules/dsh-folder-grant`.
  * @returns candidate absolute paths, most specific first.
  */
 function hostHomeCandidates() {

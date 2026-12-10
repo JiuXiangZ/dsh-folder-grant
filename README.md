@@ -1,4 +1,4 @@
-# dsh-lightweight-roots
+# dsh-folder-grant
 
 Approval-gated extra writable directories for a DeepSeek Harness working
 directory, remembered across sessions.
@@ -34,7 +34,7 @@ collide with a plugin that replaces the sandbox providers.
 ## Install
 
 ```powershell
-dsh plugin --profile desktop add "file:E:/path/to/dsh-lightweight-roots-0.5.0.tgz"
+dsh plugin --profile desktop add "file:E:/path/to/dsh-folder-grant-0.5.1.tgz"
 ```
 
 Or through the plugin manager with a `file:` spec. `package.json` declares
@@ -82,7 +82,7 @@ instead, which is why it is a few hundred lines rather than several megabytes.
 
 ## Persistence and scope
 
-Grants are written to `$DSH_HOME/storages/lightweight_roots.json`, keyed by the
+Grants are written to `$DSH_HOME/storages/folder_grant.json`, keyed by the
 session's working directory:
 
 ```json
@@ -105,7 +105,7 @@ Set `perWorkspace: false` on the plugin row to bind grants to a single session
 id instead:
 
 ```yaml
-- id: lightweight-roots
+- id: folder-grant
   config:
     perWorkspace: false
 ```

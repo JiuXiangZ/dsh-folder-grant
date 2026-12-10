@@ -1,4 +1,4 @@
 - insert:
-    - id: lightweight-roots
-      name: dsh-lightweight-roots
+    - id: folder-grant
+      name: dsh-folder-grant
       config: {}

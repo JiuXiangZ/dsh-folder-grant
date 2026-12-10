@@ -28,7 +28,7 @@ index so it stays revoked.
 
 ## Persistence
 
-Grants are written to `$DSH_HOME/storages/lightweight_roots.json`, keyed by the
+Grants are written to `$DSH_HOME/storages/folder_grant.json`, keyed by the
 session's working directory, and re-registered before each model step. A later
 conversation in that directory — and a subagent started from it — therefore gets
 the scope back without another approval, and restarting the host restores it

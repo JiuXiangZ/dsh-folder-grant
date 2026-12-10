@@ -1,5 +1,5 @@
 /**
- * Pure logic for dsh-lightweight-roots: path policy, the per-session grant
+ * Pure logic for dsh-folder-grant: path policy, the per-session grant
  * registry, and the persisted index.
  *
  * This module imports only Node built-ins, so it can be tested outside the
@@ -69,7 +69,7 @@ export function isHostDataPath(p, homes) {
  * @returns absolute path of the store.
  */
 export function defaultStorePath() {
-  return path.join(storeHome(), 'storages', 'lightweight_roots.json')
+  return path.join(storeHome(), 'storages', 'folder_grant.json')
 }
 
 /** An empty store. */

@@ -1,7 +1,22 @@
 # Changelog
 
-Every published version, what changed, and why. Formats: `0.5.0` current;
+Every published version, what changed, and why. Formats: `0.5.1` current;
 `0.3.0` never shipped and has no entry — its planned work landed in `0.4.0`.
+
+## 0.5.1 — 2026-12-10
+
+Renamed from `dsh-lightweight-roots` to `dsh-folder-grant`.
+
+- The old name described the implementation (`roots`, `lightweight`) rather than
+  what the plugin does. The new one matches the tools it registers
+  (`grant_write_dir` / `revoke_write_dir`) and separates it from the existing
+  `dsh-extra-folders`, which grants folders from a dialog instead of from a
+  conversation.
+- The cordis plugin name is now `folder-grant` and the loader row id is
+  `folder-grant`.
+- The index file moves to `$DSH_HOME/storages/folder_grant.json`. A store left
+  by the old name is not migrated; it was empty when the rename happened.
+- No behavior change.
 
 ## 0.5.0 — 2026-12-10
 
@@ -39,7 +54,7 @@ Fixes the host-data guard, which was not guarding anything.
 
 Persistence, packaging, and a test suite.
 
-- Grants are recorded in `$DSH_HOME/storages/lightweight_roots.json` and
+- Grants are recorded in `$DSH_HOME/storages/folder_grant.json` and
   re-registered before each model step. An `agent/pre-step` hook restores a
   resumed session's grants and drops entries whose directory no longer resolves.
 - Revocation removes the persisted entry, so it stays revoked.
