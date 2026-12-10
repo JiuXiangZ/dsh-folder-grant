@@ -5,6 +5,11 @@
  * remembered grants before each model step. All decisions live in tools.js.
  */
 
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
 import { defineTool, ToolArgsError, ToolContextUnavailableError } from '@deepseek-ai/dsh-tools'
 import { createManager } from './tools.js'
 
@@ -15,11 +20,47 @@ export const name = 'lightweight-roots'
 export const inject = ['tools', 'sandboxPolicy', 'approval']
 
 /**
+ * Candidate spellings of the host data directory.
+ *
+ * The host process does not reliably carry DSH_HOME — the harness injects that
+ * variable into shell children — so the installed package location decides it:
+ * `<host home>/profiles/<profile>/node_modules/dsh-lightweight-roots`.
+ * @returns candidate absolute paths, most specific first.
+ */
+function hostHomeCandidates() {
+  const candidates = []
+  const env = process.env.DSH_HOME
+  if (typeof env === 'string' && env !== '') candidates.push(env)
+
+  let dir = path.dirname(fileURLToPath(import.meta.url))
+  for (let depth = 0; depth < 8; depth++) {
+    try {
+      if (fs.existsSync(path.join(dir, 'profiles')) && fs.existsSync(path.join(dir, 'storages'))) {
+        candidates.push(dir)
+        break
+      }
+    } catch {
+      // An unreadable parent cannot identify the host home; keep walking.
+    }
+    const parent = path.dirname(dir)
+    if (parent === dir) break
+    dir = parent
+  }
+
+  candidates.push(path.join(os.homedir(), '.dsh'))
+  return candidates
+}
+
+/**
  * Register the write-scope tools and the resume hook for this composition.
  * @param ctx - context providing tool registry, sandbox policy, and approval seam.
  */
 export function apply(ctx) {
-  const manager = createManager(ctx, { ToolArgsError, ToolContextUnavailableError })
+  const manager = createManager(
+    ctx,
+    { ToolArgsError, ToolContextUnavailableError },
+    { hostHomes: hostHomeCandidates() },
+  )
 
   ctx.effect(() => {
     const disposers = manager.definitions.map(definition => ctx.tools.register(defineTool(definition)))

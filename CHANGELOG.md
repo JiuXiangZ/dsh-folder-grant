@@ -3,6 +3,23 @@
 All notable changes to this plugin. One section per published version; every
 released tarball is archived under `_releases/<version>/`.
 
+## 0.4.1
+
+Fixes the host-data guard, which was not actually guarding anything.
+
+- `isHostDataPath` compared against `process.env.DSH_HOME` only. The harness
+  injects that variable into shell children, not necessarily into the host
+  process, so the candidate list was usually empty and the data directory was
+  grantable. Verified against a live host: granting `~/.dsh` was accepted.
+- The guard now takes candidate spellings from `index.js`: `DSH_HOME` when
+  present, then the directory containing both `profiles/` and `storages/`
+  located by walking up from the installed package, then `~/.dsh`. Candidates
+  are realpath-canonicalized.
+- Any path with a `.dsh` segment is refused as well, so a custom host-home
+  location the host never reveals still cannot be granted.
+- Tests: the guard is now exercised without touching `process.env`, plus a case
+  for an empty candidate list.
+
 ## 0.4.0
 
 > The 0.3.0 functional work and the 0.4.0 packaging work ship in this one

@@ -17,27 +17,51 @@ export const MAX_ROOTS_PER_SESSION = 16
 const STORE_VERSION = 1
 
 /**
- * The host data directory whose contents are never grantable: credentials,
- * session logs, and the profile live there.
- * @returns the canonical DSH home path, or undefined when it cannot be resolved.
+ * The host data directory as this process can name it, for the store path.
+ * The host process does not necessarily carry DSH_HOME — that variable is
+ * injected into shell children — so fall back to the conventional location.
+ * @returns an absolute path under the host data directory.
  */
-export function dshHome() {
+export function storeHome() {
   const raw = process.env.DSH_HOME
-  if (raw === undefined || raw === '') return undefined
-  try { return fs.realpathSync.native(raw) } catch { return raw }
+  if (typeof raw === 'string' && raw !== '') return raw
+  return path.join(os.homedir(), '.dsh')
+}
+
+/**
+ * Canonicalize a list of candidate host-home spellings, dropping unusable ones.
+ * @param homes - candidate directories.
+ * @returns canonical absolute paths, deduplicated.
+ */
+export function normalizeHomes(homes) {
+  const out = new Set()
+  for (const home of homes ?? []) {
+    if (typeof home !== 'string' || home === '') continue
+    let real = home
+    try { real = fs.realpathSync.native(home) } catch { /* keep the spelling */ }
+    out.add(process.platform === 'win32' ? real.toLowerCase() : real)
+  }
+  return [...out]
 }
 
 /**
  * Whether a canonical path falls inside the host data directory.
+ * Rejects any path with a `.dsh` segment as well, so a custom location that
+ * the host never reveals cannot be granted by accident.
  * @param p - canonical absolute path.
- * @returns true when the path is the data directory or below it.
+ * @param homes - canonical host-home candidates from {@link normalizeHomes}.
+ * @returns true when the path is a host-home candidate or below one.
  */
-export function isHostDataPath(p) {
-  const home = dshHome()
-  if (home === undefined) return false
-  if (p === home) return true
-  const prefix = home.endsWith(path.sep) ? home : home + path.sep
-  return p.startsWith(prefix)
+export function isHostDataPath(p, homes) {
+  const canonical = process.platform === 'win32' ? p.toLowerCase() : p
+  const segments = canonical.split(/[\\/]+/)
+  if (segments.includes('.dsh')) return true
+  for (const home of homes ?? []) {
+    if (canonical === home) return true
+    const prefix = home.endsWith(path.sep) ? home : home + path.sep
+    if (canonical.startsWith(prefix)) return true
+  }
+  return false
 }
 
 /**
@@ -45,8 +69,7 @@ export function isHostDataPath(p) {
  * @returns absolute path of the store.
  */
 export function defaultStorePath() {
-  const home = dshHome() ?? path.join(os.homedir(), '.dsh')
-  return path.join(home, 'storages', 'lightweight_roots.json')
+  return path.join(storeHome(), 'storages', 'lightweight_roots.json')
 }
 
 /** An empty store. */
@@ -113,6 +136,7 @@ export function stillValid(p) {
 export function createManager(ctx, errors, options = {}) {
   const { ToolArgsError, ToolContextUnavailableError } = errors
   const storePath = options.storePath ?? defaultStorePath()
+  const hostHomes = normalizeHomes(options.hostHomes)
   /** sessionId -> path -> { dispose, session } */
   const grants = new Map()
 
@@ -232,7 +256,7 @@ export function createManager(ctx, errors, options = {}) {
     if (!fs.statSync(real).isDirectory()) {
       throw new ToolArgsError([`not a directory: ${text}`])
     }
-    if (isHostDataPath(real)) {
+    if (isHostDataPath(real, hostHomes)) {
       throw new ToolArgsError(['the DSH data directory holds credentials, session logs, and the profile, and is never grantable'])
     }
     const cwd = session?.header?.cwd
