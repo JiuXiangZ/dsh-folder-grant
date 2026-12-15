@@ -61,7 +61,7 @@ dsh plugin --profile desktop add "file:<download-dir>/dsh-folder-grant-<version>
 
 Or pack it yourself (`pnpm pack`) and install the same way.
 
-`package.json` declares `engines.dsh`, so a host outside that range refuses the install. The range is `>=0.2.2-rc.2 <0.3.0-0`, and the floor is measured rather than assumed: `@deepseek-ai/dsh-sandbox-policy` only gains `registerWritableRoot` in `0.2.2-rc.2`, so on anything older the plugin would install and do nothing. `0.2.2-rc.5` is the version it was actually run on.
+`package.json` declares `engines.dsh`, so a host outside that range refuses the install. The range is `>=0.2.2-rc.2 <0.4.0-0`, and the floor is measured rather than assumed: `@deepseek-ai/dsh-sandbox-policy` only gains `registerWritableRoot` in `0.2.2-rc.2`, so on anything older the plugin would install and do nothing. `0.2.2-rc.5` and `0.3.0-rc.2` are the versions it was actually run on.
 
 ## Use
 

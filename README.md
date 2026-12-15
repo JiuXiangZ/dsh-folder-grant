@@ -55,7 +55,7 @@ dsh plugin --profile desktop add "file:<下载目录>/dsh-folder-grant-<版本>.
 
 也可以从源码自己打包（`pnpm pack`），再用同样的方式安装。
 
-`package.json` 里写了 `engines.dsh`，不匹配的宿主会拒绝安装。范围是 `>=0.2.2-rc.2 <0.3.0-0`；下限不是估的，`@deepseek-ai/dsh-sandbox-policy` 到 `0.2.2-rc.2` 才有 `registerWritableRoot`，再往前的版本里没有这个方法，装上也不会工作。实跑验证用的是 `0.2.2-rc.5`。
+`package.json` 里写了 `engines.dsh`，不匹配的宿主会拒绝安装。范围是 `>=0.2.2-rc.2 <0.4.0-0`；下限不是估的，`@deepseek-ai/dsh-sandbox-policy` 到 `0.2.2-rc.2` 才有 `registerWritableRoot`，再往前的版本里没有这个方法，装上也不会工作。实跑验证用的是 `0.2.2-rc.5` 和 `0.3.0-rc.2`。
 
 ## 使用
 

@@ -1,7 +1,29 @@
 # Changelog
 
-Every published version, what changed, and why. Formats: `0.6.3` current;
+Every published version, what changed, and why. Formats: `0.7.0` current;
 `0.3.0` never shipped and has no entry — its planned work landed in `0.4.0`.
+
+## 0.7.0 — 2026-12-15
+
+Supports DSH 0.3. No code change; the version gate was the only blocker.
+
+- `engines.dsh` and the `@deepseek-ai/dsh-tools` peer now say
+  `>=0.2.2-rc.2 <0.4.0-0`, so a 0.3.0 host accepts the plugin again. The old
+  `<0.3.0-0` upper bound was correct when it was written and simply left the
+  new line out.
+- `engines.node` is `>=24.9.0`, the Node floor of every supported DSH
+  release. 0.3.0 itself requires 24.22.3.
+- Checked against the installed 0.3.0-rc.2 sources: `registerWritableRoot`,
+  `resolve`, `approval.request`, `tools.register`, `defineTool`,
+  `ToolArgsError`, `ToolContextUnavailableError`, `agent/pre-step` and the
+  bundle patch dialect are unchanged.
+- Live on 0.3.0-rc.2: the bundle loads, a grant goes through approval and
+  `registerWritableRoot`, the resolved policy lists the new root, the index
+  is written, and a revoke removes both the registration and the index entry.
+- One 0.3 difference, left as is: a Host move can change a session's working
+  directory through `workspace-root/change`, while the remembered scope is
+  still keyed by the original project directory in the session header.
+  Grants already made are unaffected.
 
 ## 0.6.3 — 2026-12-10
 
