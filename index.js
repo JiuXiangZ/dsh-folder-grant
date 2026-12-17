@@ -52,6 +52,42 @@ function hostHomeCandidates() {
 }
 
 /**
+ * Write one JSON response.
+ * @param res - the response.
+ * @param status - HTTP status code.
+ * @param body - JSON-serializable body.
+ */
+function sendJson(res, status, body) {
+  res.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store',
+    'referrer-policy': 'no-referrer',
+  })
+  res.end(JSON.stringify(body))
+}
+
+/**
+ * Read a small JSON request body.
+ * @param req - the request.
+ * @param limit - largest accepted body in bytes.
+ * @returns the parsed body, or undefined when it is missing, too large, or not JSON.
+ */
+async function readJson(req, limit = 32 * 1024) {
+  const chunks = []
+  let size = 0
+  try {
+    for await (const chunk of req) {
+      size += chunk.length
+      if (size > limit) return undefined
+      chunks.push(chunk)
+    }
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'))
+  } catch {
+    return undefined
+  }
+}
+
+/**
  * Register the write-scope tools and the resume hook for this composition.
  * @param ctx - context providing tool registry, sandbox policy, and approval seam.
  * @param config - plugin row config; `perWorkspace: false` remembers grants per session instead.
@@ -86,6 +122,42 @@ export function apply(ctx, config = {}) {
         try { dispose() } catch { /* already disposed */ }
       }
     }
+  })
+
+  // The browser half lists and withdraws remembered grants through these two
+  // exact routes. WebServer admits the request before the handler runs, so only
+  // a live authenticated Peer reaches them; without a web server the plugin
+  // stays host-only.
+  ctx.inject(['webServer'], (sctx) => {
+    sctx.effect(() => sctx.webServer.register({
+      kind: 'exact',
+      path: '/api/dsh-folder-grant/state',
+      handler: (req, res) => {
+        if (req.method !== 'POST') {
+          sendJson(res, 405, { error: 'POST required' })
+          return
+        }
+        sendJson(res, 200, manager.listScopes())
+      },
+    }), 'folder-grant: state route')
+
+    sctx.effect(() => sctx.webServer.register({
+      kind: 'exact',
+      path: '/api/dsh-folder-grant/revoke',
+      handler: async (req, res) => {
+        if (req.method !== 'POST') {
+          sendJson(res, 405, { error: 'POST required' })
+          return
+        }
+        const body = await readJson(req)
+        if (body === null || typeof body !== 'object' || typeof body.scope !== 'string') {
+          sendJson(res, 400, { error: 'expected {"scope": string, "root"?: string}' })
+          return
+        }
+        const root = typeof body.root === 'string' && body.root !== '' ? body.root : null
+        sendJson(res, 200, { revoked: manager.revokeScope(body.scope, root) })
+      },
+    }), 'folder-grant: revoke route')
   })
 
   // A resumed session is a new Session object sharing the durable id, so the

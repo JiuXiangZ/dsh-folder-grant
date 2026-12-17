@@ -70,6 +70,12 @@ dsh plugin --profile desktop add "file:<下载目录>/dsh-folder-grant-<版本>.
 
 `revoke_write_dir` 不带参数会清掉这个工作目录的全部授权。
 
+## 侧栏入口
+
+用 Web 或桌面界面时，左侧栏会多一个「可写目录」入口。点开能看到各工作区记住的额外可写目录，按工作区分组，每一行可以撤销；底部输入一个绝对路径，会新开一个会话并预填一句授权请求，审批还是在会话里走一遍。入口本身不授权，也不替代 `grant_write_dir` 的审批。
+
+这个入口要 `0.3.0-rc.2` 起的宿主。更早的版本只有工具，功能不受影响。
+
 ## 覆盖到哪，没覆盖到哪
 
 能力边界表。只有前两行来自可写白名单，下面那些都锚在会话的工作目录上。
@@ -129,7 +135,8 @@ dsh plugin --profile desktop add "file:<下载目录>/dsh-folder-grant-<版本>.
 ## 代码结构
 
 ```
-index.js    宿主接线：ctx.tools / ctx.on / ctx.effect，宿主目录候选
+index.js    宿主接线：ctx.tools / ctx.on / ctx.effect，宿主目录候选，两条 HTTP 路由
+client.js   浏览器半边：侧栏入口、管理页面
 tools.js    纯逻辑：路径策略、授权表、持久化索引
 test/       node:test 测试，不需要宿主
 ```

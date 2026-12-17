@@ -77,6 +77,12 @@ To withdraw:
 
 `revoke_write_dir` with no path clears every grant of the working directory.
 
+## Sidebar entry
+
+With the Web or Desktop UI, the left sidebar gains a **Writable folders** entry. It lists the remembered extra writable directories grouped by workspace, each with a revoke button; the field at the bottom starts a new session with a prefilled grant request, and the approval still happens in that session. The entry itself grants nothing and does not replace the `grant_write_dir` approval.
+
+The entry needs host 0.3.0-rc.2 or newer. On older hosts only the tools exist, and the capability is unchanged.
+
 ## What it covers, and what it does not
 
 This table is the boundary. Only the first two rows come from being on the writable list; everything below stays anchored to the session's working directory.
@@ -136,7 +142,8 @@ A granted folder that disappears is dropped from the list. The sandbox builds it
 ## Code layout
 
 ```
-index.js    host wiring: ctx.tools / ctx.on / ctx.effect, host-home candidates
+index.js    host wiring: ctx.tools / ctx.on / ctx.effect, host-home candidates, two HTTP routes
+client.js   browser half: sidebar entry, management page
 tools.js    pure logic: path policy, grant registry, persisted index
 test/       node:test suite, no host required
 ```

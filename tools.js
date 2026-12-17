@@ -524,5 +524,53 @@ export function createManager(ctx, errors, options = {}) {
     },
   }
 
-  return { definitions: [grantTool, revokeTool], hydrate, pruneAll, storePath, maxRoots }
+  /**
+   * Every remembered scope, for the sidebar page.
+   * @returns the stored scopes with their roots and scope key.
+   */
+  function listScopes() {
+    const store = loadStore(storePath)
+    return {
+      perWorkspace,
+      maxRoots,
+      scopes: Object.entries(store.scopes).map(([key, entry]) => ({
+        key,
+        cwd: key.startsWith('workspace:') ? key.slice('workspace:'.length) : null,
+        roots: [...entry.roots],
+        updatedAt: entry.updatedAt,
+      })),
+    }
+  }
+
+  /**
+   * Withdraw one remembered root, or every root of one scope, from the store
+   * and from every live registration that belongs to that scope.
+   * @param scope - the scope key reported by listScopes.
+   * @param root - the canonical root to withdraw, or null for the whole scope.
+   * @returns the paths that were withdrawn.
+   */
+  function revokeScope(scope, root) {
+    const withdrawn = new Set()
+    const store = loadStore(storePath)
+    const entry = store.scopes[scope]
+    if (entry !== undefined) {
+      const targets = root === null || root === undefined ? entry.roots : entry.roots.filter(p => p === root)
+      for (const p of targets) withdrawn.add(p)
+      const remaining = entry.roots.filter(p => !targets.includes(p))
+      if (remaining.length === 0) delete store.scopes[scope]
+      else store.scopes[scope] = { roots: remaining, updatedAt: new Date().toISOString() }
+      saveStore(storePath, store)
+    }
+    for (const [sessionId, entries] of [...grants]) {
+      for (const [p, live] of [...entries]) {
+        if (scopeKey(live.session, perWorkspace) !== scope) continue
+        if (root !== null && root !== undefined && p !== root) continue
+        if (drop(entries, p)) withdrawn.add(p)
+      }
+      if (entries.size === 0) grants.delete(sessionId)
+    }
+    return [...withdrawn]
+  }
+
+  return { definitions: [grantTool, revokeTool], hydrate, pruneAll, storePath, maxRoots, listScopes, revokeScope }
 }

@@ -1,7 +1,27 @@
 # Changelog
 
-Every published version, what changed, and why. Formats: `0.7.0` current;
+Every published version, what changed, and why. Formats: `0.8.0` current;
 `0.3.0` never shipped and has no entry — its planned work landed in `0.4.0`.
+
+## 0.8.0 — 2026-12-17
+
+A left-sidebar entry for the Web and Desktop UI. The Host tools are unchanged.
+
+- `client.js` is the browser half: a `sidebar.panellist` entry with id
+  `folder-grant` and its `main` page under the same key. The page lists the
+  remembered scopes and roots, revokes a root (index entry plus every live
+  registration in that scope), and starts a new session with a prefilled
+  `grant_write_dir` request.
+- Two exact routes on the web server carry the state:
+  `POST /api/dsh-folder-grant/state` and `POST /api/dsh-folder-grant/revoke`.
+  They keep the server's default required admission, so only an authenticated
+  Peer reaches them. Without a web server the plugin registers no routes and
+  stays host-only.
+- `createManager()` now returns `listScopes()` and `revokeScope(scope, root)`;
+  the revoke path disposes live registrations as well as the index entry.
+- Tests: 26 cases, adding the scope listing and the three revoke shapes.
+- The sidebar entry needs host 0.3.0-rc.2 or newer, where `main` and
+  `sidebar.panellist` exist. On 0.2.x the tools still load.
 
 ## 0.7.0 — 2026-12-15
 

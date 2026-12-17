@@ -350,3 +350,66 @@ test('stillValid rejects a directory that was deleted', () => {
   fs.rmSync(target, { recursive: true, force: true })
   assert.equal(stillValid(target), false)
 })
+
+test('listScopes reports the remembered roots by scope', async () => {
+  const sb = sandbox()
+  const m = createManager(sb.ctx, errors, { storePath: sb.storePath })
+  const s = session(sb)
+  const vault = mkdir(sb, 'vault')
+
+  await m.definitions[0].execute({ path: vault }, exec(s))
+
+  const state = m.listScopes()
+  assert.equal(state.perWorkspace, true)
+  assert.equal(state.scopes.length, 1)
+  assert.equal(state.scopes[0].key, keyOf(sb, s))
+  assert.equal(state.scopes[0].cwd, keyOf(sb, s).slice('workspace:'.length))
+  assert.deepEqual(state.scopes[0].roots, [vault])
+})
+
+test('revokeScope withdraws one root from the index and the live policy', async () => {
+  const sb = sandbox()
+  const m = createManager(sb.ctx, errors, { storePath: sb.storePath })
+  const s = session(sb)
+  const a = mkdir(sb, 'a')
+  const b = mkdir(sb, 'b')
+  await m.definitions[0].execute({ path: a }, exec(s))
+  await m.definitions[0].execute({ path: b }, exec(s))
+
+  const revoked = m.revokeScope(keyOf(sb, s), a)
+
+  assert.deepEqual(revoked, [a])
+  assert.deepEqual([...sb.policy.get('session-1')], [b])
+  assert.deepEqual(loadStore(sb.storePath).scopes[keyOf(sb, s)].roots, [b])
+})
+
+test('revokeScope without a root withdraws the whole scope', async () => {
+  const sb = sandbox()
+  const m = createManager(sb.ctx, errors, { storePath: sb.storePath })
+  const s = session(sb)
+  const a = mkdir(sb, 'a')
+  const b = mkdir(sb, 'b')
+  await m.definitions[0].execute({ path: a }, exec(s))
+  await m.definitions[0].execute({ path: b }, exec(s))
+
+  const revoked = m.revokeScope(keyOf(sb, s), null)
+
+  assert.deepEqual(revoked, [a, b])
+  assert.equal(loadStore(sb.storePath).scopes[keyOf(sb, s)], undefined)
+  assert.equal(sb.policy.get('session-1').size, 0)
+})
+
+test('revokeScope reaches every session that shares the scope', async () => {
+  const sb = sandbox()
+  const m = createManager(sb.ctx, errors, { storePath: sb.storePath })
+  const parent = session(sb, 'session-parent')
+  const vault = mkdir(sb, 'vault')
+  await m.definitions[0].execute({ path: vault }, exec(parent))
+  const child = session(sb, 'session-child')
+  m.hydrate(child)
+
+  m.revokeScope(keyOf(sb, parent), vault)
+
+  assert.equal(sb.policy.get('session-parent').size, 0)
+  assert.equal(sb.policy.get('session-child').size, 0)
+})
