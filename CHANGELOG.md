@@ -1,7 +1,14 @@
 # Changelog
 
-Every published version, what changed, and why. Formats: `0.9.1` current;
+Every published version, what changed, and why. Formats: `0.9.2` current;
 `0.3.0` never shipped and has no entry — its planned work landed in `0.4.0`.
+
+## 0.9.2 — 2026-12-17
+
+Page copy only; no behavior change.
+
+- The add-section label on the sidebar page is now 「选取对话添加附加目录」 /
+  "Select a conversation and add an extra directory".
 
 ## 0.9.1 — 2026-12-17
 
