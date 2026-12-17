@@ -36,8 +36,14 @@ function sandbox() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lr-test-'))
   const policy = new Map()
   const tools = []
+  const live = new Map()
   const ctx = {
+    get(name) { return this[name] },
     tools: { register(definition) { tools.push(definition); return () => { const i = tools.indexOf(definition); if (i >= 0) tools.splice(i, 1) } } },
+    agents: {
+      get(id) { return live.get(id) },
+      list() { return [...live.values()] },
+    },
     approval: {
       outcome: 'allowed-once',
       requests: [],
@@ -60,7 +66,7 @@ function sandbox() {
       },
     },
   }
-  return { root, ctx, policy, tools, storePath: path.join(root, 'index.json') }
+  return { root, ctx, policy, tools, live, storePath: path.join(root, 'index.json') }
 }
 
 function mkdir(sb, name) {
@@ -412,4 +418,35 @@ test('revokeScope reaches every session that shares the scope', async () => {
 
   assert.equal(sb.policy.get('session-parent').size, 0)
   assert.equal(sb.policy.get('session-child').size, 0)
+})
+
+test('grantToSession grants for an open conversation and remembers the scope', () => {
+  const sb = sandbox()
+  const m = createManager(sb.ctx, errors, { storePath: sb.storePath })
+  const s = session(sb, 'session-ui')
+  sb.live.set('session-ui', { session: s })
+  const vault = mkdir(sb, 'vault')
+
+  const result = m.grantToSession('session-ui', vault)
+
+  assert.equal(result.outcome, 'granted')
+  assert.deepEqual(result.granted, [vault])
+  assert.deepEqual([...sb.policy.get('session-ui')], [vault])
+  assert.deepEqual(loadStore(sb.storePath).scopes[keyOf(sb, s)].roots, [vault])
+  assert.equal(m.grantToSession('session-ui', vault).outcome, 'already-granted')
+})
+
+test('grantToSession refuses a conversation that is not open', () => {
+  const sb = sandbox()
+  const m = createManager(sb.ctx, errors, { storePath: sb.storePath })
+  const vault = mkdir(sb, 'vault')
+  assert.throws(() => m.grantToSession('session-closed', vault), /not open/)
+})
+
+test('liveSessions lists the open conversations', () => {
+  const sb = sandbox()
+  const m = createManager(sb.ctx, errors, { storePath: sb.storePath })
+  sb.live.set('a', { session: session(sb, 'a') })
+  sb.live.set('b', { session: session(sb, 'b') })
+  assert.deepEqual(m.liveSessions(), ['a', 'b'])
 })

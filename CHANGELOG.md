@@ -1,7 +1,25 @@
 # Changelog
 
-Every published version, what changed, and why. Formats: `0.8.0` current;
+Every published version, what changed, and why. Formats: `0.9.0` current;
 `0.3.0` never shipped and has no entry — its planned work landed in `0.4.0`.
+
+## 0.9.0 — 2026-12-17
+
+Grant from the sidebar page by picking an open conversation; the agent tools
+are unchanged.
+
+- The page's add section is now a conversation picker plus an absolute path.
+  It calls `POST /api/dsh-folder-grant/grant` with `{ sessionId, path }`. That
+  click is the user's own action, so no approval prompt appears; the agent
+  tool path still asks.
+- `createManager()` gains `grantToSession(sessionId, path)` and
+  `liveSessions()`. `grantToSession` resolves the open session through
+  `ctx.agents.get` and then uses the same internal `applyGrant` the tool uses,
+  so the page and the tool cannot drift apart.
+- The `state` response now carries `live` (the ids of open sessions) so the
+  page offers only conversations it can grant to.
+- Tests: 29 cases, adding the page grant, the closed-conversation refusal, and
+  the live list.
 
 ## 0.8.0 — 2026-12-17
 

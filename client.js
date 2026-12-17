@@ -26,10 +26,11 @@ window.__ModuleLoader__.load({
       revoking: '撤销中…',
       failed: '读取失败：',
       sessionScope: '按会话记忆',
-      addLabel: '在新会话里授权一个目录',
+      addLabel: '选一个对话，给它加目录',
       addPlaceholder: '绝对路径，例如 D:\\Obsidian\\Vault',
-      add: '去授权',
-      addPrompt: path => `把 ${path} 加到这个会话能写的目录。`,
+      add: '添加',
+      pickSession: '先选一个对话。',
+      noLive: '现在没有打开中的对话。',
       invalid: '需要绝对路径。',
     }
 
@@ -44,10 +45,11 @@ window.__ModuleLoader__.load({
       revoking: 'Revoking…',
       failed: 'Failed to load: ',
       sessionScope: 'Session-scoped',
-      addLabel: 'Grant a directory in a new session',
+      addLabel: 'Pick a conversation and add a directory',
       addPlaceholder: 'Absolute path, e.g. D:\\Obsidian\\Vault',
-      add: 'Grant',
-      addPrompt: path => `Add ${path} to the directories this session can write.`,
+      add: 'Add',
+      pickSession: 'Pick a conversation first.',
+      noLive: 'No conversation is open.',
       invalid: 'An absolute path is required.',
     }
 
@@ -72,8 +74,11 @@ window.__ModuleLoader__.load({
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(body ?? {}),
       })
-      if (!response.ok) throw new Error(`HTTP ${response.status}`)
-      return response.json()
+      const payload = await response.json().catch(() => undefined)
+      if (!response.ok) {
+        throw new Error(payload && payload.error ? String(payload.error) : `HTTP ${response.status}`)
+      }
+      return payload
     }
 
     function message(error) {
@@ -128,6 +133,7 @@ window.__ModuleLoader__.load({
       const [error, setError] = React.useState(null)
       const [busy, setBusy] = React.useState(null)
       const [value, setValue] = React.useState('')
+      const [sessionId, setSessionId] = React.useState('')
       const [hint, setHint] = React.useState(null)
 
       const load = React.useCallback(() => {
@@ -152,18 +158,34 @@ window.__ModuleLoader__.load({
         }
       }
 
-      const grant = () => {
+      const grant = async () => {
         const path = value.trim()
+        if (sessionId === '') {
+          setHint(t('pickSession'))
+          return
+        }
         if (!/^[A-Za-z]:[\\/]|^\//.test(path)) {
           setHint(t('invalid'))
           return
         }
         setHint(null)
-        setValue('')
-        props.onGrant(path)
+        try {
+          setState(await call('grant', { sessionId, path }))
+          setError(null)
+          setValue('')
+        } catch (err) {
+          setError(message(err))
+        }
       }
 
       const scopes = state !== null && Array.isArray(state.scopes) ? state.scopes : []
+      const liveIds = state !== null && Array.isArray(state.live) ? state.live : []
+      const snapshot = typeof props.useSessions === 'function' ? props.useSessions(s => s) : null
+      const liveSessions = snapshot === null
+        ? []
+        : (snapshot.ids ?? [])
+            .map(id => snapshot.byId?.[id])
+            .filter(s => s !== undefined && typeof s.cwd === 'string' && s.origin !== 'subagent' && liveIds.includes(s.id))
 
       const scopeBlock = scope => h('section', { key: scope.key, style: { marginBottom: 18 } },
         h('div', {
@@ -197,24 +219,42 @@ window.__ModuleLoader__.load({
       h('div', {
         style: { fontSize: 13, color: 'var(--dsw-alias-label-primary)', marginBottom: 8 },
       }, t('addLabel')),
-      h('div', { style: { display: 'flex', gap: 8 } },
-        h('input', {
-          value,
-          spellCheck: false,
-          placeholder: t('addPlaceholder'),
-          onChange: event => { setValue(event.target.value); setHint(null) },
-          style: {
-            flex: 1,
-            minWidth: 0,
-            padding: '6px 10px',
-            fontSize: 13,
-            borderRadius: 6,
-            border: '1px solid var(--dsw-alias-border-l2)',
-            background: 'var(--dsw-alias-bg-base)',
-            color: 'var(--dsw-alias-label-primary)',
+      liveSessions.length === 0
+        ? h('p', { style: secondary }, t('noLive'))
+        : h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } },
+          h('select', {
+            value: sessionId,
+            onChange: event => { setSessionId(event.target.value); setHint(null) },
+            style: {
+              padding: '6px 10px',
+              fontSize: 13,
+              borderRadius: 6,
+              border: '1px solid var(--dsw-alias-border-l2)',
+              background: 'var(--dsw-alias-bg-base)',
+              color: 'var(--dsw-alias-label-primary)',
+            },
           },
-        }),
-        h('button', { type: 'button', style: button, onClick: grant }, t('add'))),
+          h('option', { value: '' }, t('pickSession')),
+          liveSessions.map(s => h('option', { key: s.id, value: s.id },
+            `${s.displayTitle ?? s.id} · ${s.cwd}`))),
+          h('div', { style: { display: 'flex', gap: 8 } },
+            h('input', {
+              value,
+              spellCheck: false,
+              placeholder: t('addPlaceholder'),
+              onChange: event => { setValue(event.target.value); setHint(null) },
+              style: {
+                flex: 1,
+                minWidth: 0,
+                padding: '6px 10px',
+                fontSize: 13,
+                borderRadius: 6,
+                border: '1px solid var(--dsw-alias-border-l2)',
+                background: 'var(--dsw-alias-bg-base)',
+                color: 'var(--dsw-alias-label-primary)',
+              },
+            }),
+            h('button', { type: 'button', style: button, onClick: () => { void grant() } }, t('add')))),
       hint !== null
         ? h('p', { style: { fontSize: 12, color: 'var(--dsw-alias-state-error-primary)' } }, hint)
         : null)
@@ -246,17 +286,6 @@ window.__ModuleLoader__.load({
           name: 'main',
           key: 'folder-grant',
           locale: NS,
-          inject: () => ({
-            onGrant: path => {
-              const active = String(ctx.locale.getSnapshot().active ?? 'en')
-              const prompt = active.startsWith('zh') ? zh.addPrompt(path) : en.addPrompt(path)
-              let workspace
-              try { workspace = ctx.get('uiWorkspace') } catch { workspace = undefined }
-              if (workspace && typeof workspace.startSession === 'function') {
-                workspace.startSession(undefined, { prompt, whenDraftExists: 'append' })
-              }
-            },
-          }),
         }, Page)), 'folder-grant: page')
 
         ctx.effect(() => ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({

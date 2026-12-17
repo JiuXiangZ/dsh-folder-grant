@@ -423,15 +423,7 @@ export function createManager(ctx, errors, options = {}) {
         return { outcome, granted: policyRoots(session), revoked, note: 'Nothing was granted, so the session still cannot write there.' }
       }
 
-      const dispose = ctx.sandboxPolicy.registerWritableRoot(session, real)
-      remember(session, real, dispose)
-
-      const store = loadStore(storePath)
-      const key = scopeKey(session, perWorkspace)
-      const entry = store.scopes[key] ?? { roots: [], updatedAt: '' }
-      if (!entry.roots.includes(real)) entry.roots.push(real)
-      store.scopes[key] = { roots: entry.roots, updatedAt: new Date().toISOString() }
-      saveStore(storePath, store)
+      applyGrant(session, real)
 
       return {
         outcome,
@@ -572,5 +564,72 @@ export function createManager(ctx, errors, options = {}) {
     return [...withdrawn]
   }
 
-  return { definitions: [grantTool, revokeTool], hydrate, pruneAll, storePath, maxRoots, listScopes, revokeScope }
+  /**
+   * Register one validated root for a session and remember it under the
+   * session's scope. Both the tool and the sidebar page end here.
+   * @param session - the live session receiving the grant.
+   * @param real - the canonical directory to grant.
+   */
+  function applyGrant(session, real) {
+    const dispose = ctx.sandboxPolicy.registerWritableRoot(session, real)
+    remember(session, real, dispose)
+
+    const store = loadStore(storePath)
+    const key = scopeKey(session, perWorkspace)
+    const entry = store.scopes[key] ?? { roots: [], updatedAt: '' }
+    if (!entry.roots.includes(real)) entry.roots.push(real)
+    store.scopes[key] = { roots: entry.roots, updatedAt: new Date().toISOString() }
+    saveStore(storePath, store)
+  }
+
+  /**
+   * Grant a directory to one open conversation, on the user's own request.
+   * Unlike the tool path this asks no approval: the caller is the person
+   * clicking in the page, not the agent.
+   * @param sessionId - the live session id.
+   * @param rawPath - the absolute directory the user typed.
+   * @returns the outcome and the roots now in force for that session.
+   */
+  function grantToSession(sessionId, rawPath) {
+    let agent
+    try { agent = ctx.get?.('agents')?.get?.(sessionId) } catch { agent = undefined }
+    if (agent === undefined) {
+      throw new ToolArgsError(['that conversation is not open in this Host; open it first, then grant'])
+    }
+    const session = agent.session
+    const real = resolveTarget(rawPath, session)
+    const revoked = pruneSession(session.id, session)
+    const known = grants.get(session.id)
+    const current = policyRoots(session)
+
+    if (known !== undefined && known.has(real)) {
+      return { outcome: 'already-granted', granted: current, revoked }
+    }
+    if (current.length >= maxRoots) {
+      throw new ToolArgsError([
+        `this session already holds ${current.length} grants, the limit is ${maxRoots}; revoke one first`,
+      ])
+    }
+    applyGrant(session, real)
+    return { outcome: 'granted', granted: policyRoots(session), revoked }
+  }
+
+  /**
+   * The ids of sessions that currently own a live Agent, so the page can offer
+   * only conversations it can grant to.
+   * @returns live session ids.
+   */
+  function liveSessions() {
+    try {
+      return (ctx.get?.('agents')?.list?.() ?? []).map(agent => agent.session.id)
+    } catch {
+      return []
+    }
+  }
+
+  return {
+    definitions: [grantTool, revokeTool],
+    hydrate, pruneAll, storePath, maxRoots,
+    listScopes, revokeScope, grantToSession, liveSessions,
+  }
 }

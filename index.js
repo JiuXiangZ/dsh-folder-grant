@@ -137,9 +137,36 @@ export function apply(ctx, config = {}) {
           sendJson(res, 405, { error: 'POST required' })
           return
         }
-        sendJson(res, 200, manager.listScopes())
+        sendJson(res, 200, { ...manager.listScopes(), live: manager.liveSessions() })
       },
     }), 'folder-grant: state route')
+
+    sctx.effect(() => sctx.webServer.register({
+      kind: 'exact',
+      path: '/api/dsh-folder-grant/grant',
+      handler: async (req, res) => {
+        if (req.method !== 'POST') {
+          sendJson(res, 405, { error: 'POST required' })
+          return
+        }
+        const body = await readJson(req)
+        if (body === null || typeof body !== 'object'
+          || typeof body.sessionId !== 'string' || typeof body.path !== 'string') {
+          sendJson(res, 400, { error: 'expected {"sessionId": string, "path": string}' })
+          return
+        }
+        try {
+          const result = manager.grantToSession(body.sessionId, body.path)
+          sendJson(res, 200, {
+            ...result,
+            ...manager.listScopes(),
+            live: manager.liveSessions(),
+          })
+        } catch (error) {
+          sendJson(res, 400, { error: error?.message ?? String(error) })
+        }
+      },
+    }), 'folder-grant: grant route')
 
     sctx.effect(() => sctx.webServer.register({
       kind: 'exact',

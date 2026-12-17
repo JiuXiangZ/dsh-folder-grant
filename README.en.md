@@ -79,7 +79,7 @@ To withdraw:
 
 ## Sidebar entry
 
-With the Web or Desktop UI, the left sidebar gains a **Writable folders** entry. It lists the remembered extra writable directories grouped by workspace, each with a revoke button; the field at the bottom starts a new session with a prefilled grant request, and the approval still happens in that session. The entry itself grants nothing and does not replace the `grant_write_dir` approval.
+With the Web or Desktop UI, the left sidebar gains a **Writable folders** entry. It lists the remembered extra writable directories grouped by workspace, each with a revoke button. At the bottom, pick an open conversation, type an absolute path, and the directory is added for it; that click is yours, so no approval prompt appears. Asking the agent to call `grant_write_dir` in a session still needs approval.
 
 The entry needs host 0.3.0-rc.2 or newer. On older hosts only the tools exist, and the capability is unchanged.
 
