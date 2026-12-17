@@ -1,7 +1,15 @@
 # Changelog
 
-Every published version, what changed, and why. Formats: `0.9.0` current;
+Every published version, what changed, and why. Formats: `0.9.1` current;
 `0.3.0` never shipped and has no entry — its planned work landed in `0.4.0`.
+
+## 0.9.1 — 2026-12-17
+
+Page copy only; no behavior change.
+
+- The sidebar page subtitle now says a workspace's extra writable directories
+  can be added here or from a conversation, where the agent calls
+  `grant_write_dir`, and that approved directories are listed on the page.
 
 ## 0.9.0 — 2026-12-17
 

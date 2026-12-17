@@ -18,7 +18,7 @@ window.__ModuleLoader__.load({
     const zh = {
       entry: '可写目录',
       title: '可写目录',
-      subtitle: '按工作区记住的额外可写目录。要增加，在会话里说一句，让 agent 调 grant_write_dir；审批通过后记在这里。',
+      subtitle: '为工作区添加额外可写目录。也可直接通过会话添加（agent将自动调 grant_write_dir）。审批通过的目录会在此显示：',
       refresh: '刷新',
       loading: '读取中…',
       empty: '还没有记住的授权。',
@@ -37,7 +37,7 @@ window.__ModuleLoader__.load({
     const en = {
       entry: 'Writable folders',
       title: 'Writable folders',
-      subtitle: 'Extra writable directories remembered per workspace. To add one, ask in a session and the agent calls grant_write_dir; it is listed here after approval.',
+      subtitle: 'Add extra writable directories for a workspace. You can also add from a conversation (the agent calls grant_write_dir automatically). Approved directories are listed here:',
       refresh: 'Refresh',
       loading: 'Loading…',
       empty: 'No remembered grants.',
