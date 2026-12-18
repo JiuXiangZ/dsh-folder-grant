@@ -1,7 +1,21 @@
 # Changelog
 
-Every published version, what changed, and why. Formats: `0.9.2` current;
+Every published version, what changed, and why. Formats: `0.9.3` current;
 `0.3.0` never shipped and has no entry — its planned work landed in `0.4.0`.
+
+## 0.9.3 — 2026-12-18
+
+Checked against DSH 0.3.0-rc.4; documentation only.
+
+- No code change was needed. `registerWritableRoot`, `approval.request`,
+  `agent/pre-step`, `tools.register`, `defineTool`, `webServer.register` and
+  `agents.get` still exist with the same signatures, and the sessions snapshot
+  the page reads (`ids`, `byId`, `displayTitle`, `cwd`, `origin`) is unchanged.
+- Both the sidebar entry and the `main` panel registered and were active, and
+  the two tools appeared in the agent's tool list.
+- README records `0.3.0-rc.4` as a tested host, and notes that DSH 0.3's Chat
+  preset exposes only web search and fetch: the agent tool is unavailable
+  there, while the sidebar page still works.
 
 ## 0.9.2 — 2026-12-17
 

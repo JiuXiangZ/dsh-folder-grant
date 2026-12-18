@@ -61,7 +61,7 @@ dsh plugin --profile desktop add "file:<download-dir>/dsh-folder-grant-<version>
 
 Or pack it yourself (`pnpm pack`) and install the same way.
 
-`package.json` declares `engines.dsh`, so a host outside that range refuses the install. The range is `>=0.2.2-rc.2 <0.4.0-0`, and the floor is measured rather than assumed: `@deepseek-ai/dsh-sandbox-policy` only gains `registerWritableRoot` in `0.2.2-rc.2`, so on anything older the plugin would install and do nothing. `0.2.2-rc.5` and `0.3.0-rc.2` are the versions it was actually run on.
+`package.json` declares `engines.dsh`, so a host outside that range refuses the install. The range is `>=0.2.2-rc.2 <0.4.0-0`, and the floor is measured rather than assumed: `@deepseek-ai/dsh-sandbox-policy` only gains `registerWritableRoot` in `0.2.2-rc.2`, so on anything older the plugin would install and do nothing. `0.2.2-rc.5`, `0.3.0-rc.2` and `0.3.0-rc.4` are the versions it was actually run on.
 
 ## Use
 
@@ -82,6 +82,8 @@ To withdraw:
 With the Web or Desktop UI, the left sidebar gains a **Writable folders** entry. It lists the remembered extra writable directories grouped by workspace, each with a revoke button. At the bottom, pick an open conversation, type an absolute path, and the directory is added for it; that click is yours, so no approval prompt appears. Asking the agent to call `grant_write_dir` in a session still needs approval.
 
 The entry needs host 0.3.0-rc.2 or newer. On older hosts only the tools exist, and the capability is unchanged.
+
+DSH 0.3's Chat preset offers only the web search and fetch tools, so in Chat mode the agent cannot call `grant_write_dir`; the sidebar page still works. Use Standard when you want to grant from a conversation.
 
 ## What it covers, and what it does not
 

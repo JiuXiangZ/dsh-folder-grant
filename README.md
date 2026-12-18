@@ -55,7 +55,7 @@ dsh plugin --profile desktop add "file:<下载目录>/dsh-folder-grant-<版本>.
 
 也可以从源码自己打包（`pnpm pack`），再用同样的方式安装。
 
-`package.json` 里写了 `engines.dsh`，不匹配的宿主会拒绝安装。范围是 `>=0.2.2-rc.2 <0.4.0-0`；下限不是估的，`@deepseek-ai/dsh-sandbox-policy` 到 `0.2.2-rc.2` 才有 `registerWritableRoot`，再往前的版本里没有这个方法，装上也不会工作。实跑验证用的是 `0.2.2-rc.5` 和 `0.3.0-rc.2`。
+`package.json` 里写了 `engines.dsh`，不匹配的宿主会拒绝安装。范围是 `>=0.2.2-rc.2 <0.4.0-0`；下限不是估的，`@deepseek-ai/dsh-sandbox-policy` 到 `0.2.2-rc.2` 才有 `registerWritableRoot`，再往前的版本里没有这个方法，装上也不会工作。实跑验证用的是 `0.2.2-rc.5`、`0.3.0-rc.2` 和 `0.3.0-rc.4`。
 
 ## 使用
 
@@ -75,6 +75,8 @@ dsh plugin --profile desktop add "file:<下载目录>/dsh-folder-grant-<版本>.
 用 Web 或桌面界面时，左侧栏会多一个「可写目录」入口。点开是各工作区记住的额外可写目录，按工作区分组，每一行可以撤销。底部选一个打开中的对话、填一个绝对路径，就把这个目录加给它；这一下是你自己点的，不弹审批。会话里让 agent 调 `grant_write_dir` 仍然要审批。
 
 这个入口要 `0.3.0-rc.2` 起的宿主。更早的版本只有工具，功能不受影响。
+
+DSH 0.3 的 Chat 预设只给网页搜索和抓取工具，所以 Chat 模式下 agent 调不了 `grant_write_dir`，侧栏页面照常可用；要在会话里授权就开 Standard。
 
 ## 覆盖到哪，没覆盖到哪
 
