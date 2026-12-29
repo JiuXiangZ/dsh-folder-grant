@@ -124,14 +124,16 @@ export function apply(ctx, config = {}) {
     }
   })
 
-  // The browser half lists and withdraws remembered grants through these two
+  // The browser half lists, grants, and withdraws remembered grants through these three
   // exact routes. WebServer admits the request before the handler runs, so only
   // a live authenticated Peer reaches them; without a web server the plugin
-  // stays host-only.
+  // stays host-only. `auth: 'required'` states that explicitly; it is also the
+  // route default.
   ctx.inject(['webServer'], (sctx) => {
     sctx.effect(() => sctx.webServer.register({
       kind: 'exact',
       path: '/api/dsh-folder-grant/state',
+      auth: 'required',
       handler: (req, res) => {
         if (req.method !== 'POST') {
           sendJson(res, 405, { error: 'POST required' })
@@ -144,6 +146,7 @@ export function apply(ctx, config = {}) {
     sctx.effect(() => sctx.webServer.register({
       kind: 'exact',
       path: '/api/dsh-folder-grant/grant',
+      auth: 'required',
       handler: async (req, res) => {
         if (req.method !== 'POST') {
           sendJson(res, 405, { error: 'POST required' })
@@ -171,6 +174,7 @@ export function apply(ctx, config = {}) {
     sctx.effect(() => sctx.webServer.register({
       kind: 'exact',
       path: '/api/dsh-folder-grant/revoke',
+      auth: 'required',
       handler: async (req, res) => {
         if (req.method !== 'POST') {
           sendJson(res, 405, { error: 'POST required' })

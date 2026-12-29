@@ -1,7 +1,32 @@
 # Changelog
 
-Every published version, what changed, and why. Formats: `0.9.3` current;
+Every published version, what changed, and why. Formats: `0.10.0` current;
 `0.3.0` never shipped and has no entry — its planned work landed in `0.4.0`.
+
+## 0.10.0 — 2026-12-29
+
+Declares support for the DSH 0.4 line. Checked against 0.4.0-rc.2 sources and
+run on 0.4.1-alpha.1.
+
+- `engines.dsh` and the `@deepseek-ai/dsh-tools` peer now say
+  `>=0.2.2-rc.2 <0.5.0-0`. The old `<0.4.0-0` upper bound would have refused
+  0.4.0-rc.2 outright.
+- Present with the same signatures in the 0.4.0-rc.2 packages:
+  `registerWritableRoot`, `approval.request`, `agent/pre-step`,
+  `tools.register`, `defineTool`, `ToolArgsError`,
+  `ToolContextUnavailableError`, `webServer.register` (routes still default to
+  required auth), `agents.get`/`list`, and the sessions snapshot fields the
+  page reads (`ids`, `byId`, `displayTitle`, `cwd`, `origin`).
+- The client side is intact too: `__ModuleLoader__`, the `slots` service with
+  `inject`/`register`, and `locale.register`/`bind`.
+- 0.4's upgrade guides rename the timer service, Cordis associated service
+  keys, and the `ctx.on` prepend shorthand. This plugin uses none of them.
+- Ran on 0.4.1-alpha.1: the bundle loaded, the sidebar entry and main page
+  were active, `grant_write_dir` went through approval and the resolved policy
+  listed the new root, and `revoke_write_dir` withdrew it.
+- The three routes now state `auth: 'required'` explicitly, the same policy
+  they already got by default. The market entry's note that they lack DSH
+  route admission came from a scanner and does not match the code.
 
 ## 0.9.3 — 2026-12-18
 
